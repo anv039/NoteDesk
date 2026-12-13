@@ -23,7 +23,7 @@ def measure(router,rows):
         result[name+'_confusion']={'labels':labels,'matrix':confusion_matrix(y,pred,labels=labels+['unassigned']).tolist(), 'axes':labels+['unassigned']}
         if name=='priority':
             result['recall_by_priority']=dict(zip(labels,recall_score(y,pred,labels=labels,average=None,zero_division=0).tolist()))
-            result['critical_recall']=float(recall_score(y,pred,labels=['critical'],average='macro',zero_division=0))
+            result['critical_recall']=result['recall_by_priority']['critical']
     result['p95_ms']=sorted(durations)[math.ceil(.95*len(durations))-1]
     result['flagged_fraction']=sum(r['flagged'] for r in outputs)/len(outputs)
     return result

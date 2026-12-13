@@ -1,4 +1,4 @@
-export const priorities = ['critical', 'urgent', 'routine'];
+const priorities = ['critical', 'urgent', 'routine'];
 export const profile = process.env.NOTE_PROFILE || 'administrative';
 if (!['administrative','research'].includes(profile)) throw Error('Unknown NOTE_PROFILE');
 export const categories = profile==='research' ? ['cardiology','respiratory','general'] : ['records','scheduling','results'];

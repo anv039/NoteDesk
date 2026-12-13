@@ -1,6 +1,6 @@
 """Create local demo credentials once. Run with Python 3."""
 from pathlib import Path
-from secrets import token_hex, token_urlsafe
+from secrets import token_urlsafe
 
 target = Path(__file__).resolve().with_name(".env")
 try:

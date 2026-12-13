@@ -11,8 +11,7 @@ const researchExamples = [
   ['Specialty review', 'Fictional note: follow-up correspondence awaiting specialty review.'],
 ];
 
-export default function NoteForm({ session, busy, saving, onStart, onFinish, onSaved }) {
-  const [text, setText] = useState('');
+export default function NoteForm({ session, busy, saving, text, setText, onStart, onFinish, onSaved }) {
   const [error, setError] = useState('');
   const [saved, setSaved] = useState(false);
   const [expanded, setExpanded] = useState(false);
@@ -58,7 +57,12 @@ export default function NoteForm({ session, busy, saving, onStart, onFinish, onS
         onClick={() => setExpanded(!expanded)}>
         <FilePenLine />New note {text && <span>Draft</span>}<ChevronDown />
       </button>
-      <form id="new-note" onSubmit={submit} aria-busy={saving}>
+      <form id="new-note" onSubmit={submit} aria-busy={saving} onKeyDown={event => {
+        if (event.key === 'Enter' && (event.ctrlKey || event.metaKey)) {
+          event.preventDefault();
+          event.currentTarget.requestSubmit();
+        }
+      }}>
         <div className="field">
           <label htmlFor="example">Example <span>(optional)</span></label>
           <select id="example" disabled={busy} value="" onChange={event => edit(event.target.value)}>
@@ -78,8 +82,8 @@ export default function NoteForm({ session, busy, saving, onStart, onFinish, onS
           </p>
         </div>
         {error && <p className="error" role="alert">{error} Your text is still here.</p>}
-        <button className="btn btn--primary" disabled={busy || !length || length > 2000}>
-          {saving ? <><LoaderCircle className="spin" />Submitting…</> : <><Send />Submit note</>}
+        <button className="btn primary" aria-keyshortcuts="Control+Enter Meta+Enter" disabled={busy || !length || length > 2000}>
+          {saving ? <><LoaderCircle className="spin" />Submitting…</> : <><Send />Submit note <kbd aria-hidden="true">Ctrl ↵</kbd></>}
         </button>
         {saved && <p className="success" role="status"><CheckCircle2 />Note saved.</p>}
         {administrative && <details className="guide">
@@ -87,8 +91,10 @@ export default function NoteForm({ session, busy, saving, onStart, onFinish, onS
           <p>In rules mode, use one priority (critical, urgent or routine) and one category
             (records, scheduling or results). A score of 1 means both matched.
             Missing or conflicting tags need manual review.</p>
+          <p>Priority order puts flagged and critical notes first, then urgent and routine.
+            Within each group, the oldest note comes first.</p>
         </details>}
-        <p className="notice">{administrative && 'Priority applies to office work only. '}Never enter real patient information.</p>
+        <p className="notice"><b>Synthetic notes only.</b> {administrative && 'Priority applies to office work only. '}Never enter real patient information.</p>
       </form>
     </aside>
   );

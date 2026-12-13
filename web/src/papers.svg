@@ -1,0 +1,49 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 364">
+  <defs>
+    <linearGradient id="sheet" x2=".7" y2="1">
+      <stop stop-color="#fff"/><stop offset="1" stop-color="#c0f5e9"/>
+    </linearGradient>
+    <linearGradient id="edge">
+      <stop stop-color="#388b8b"/><stop offset=".45" stop-color="#74dbbd"/><stop offset="1" stop-color="#1c6869"/>
+    </linearGradient>
+    <linearGradient id="tick" x2="0" y2="1">
+      <stop stop-color="#aaffdc"/><stop offset="1" stop-color="#36dab3"/>
+    </linearGradient>
+    <pattern id="dots" width="32" height="32" patternUnits="userSpaceOnUse">
+      <circle cx="8" cy="8" r="1.2" fill="#99ffe3" opacity=".45"/>
+    </pattern>
+    <radialGradient id="halo">
+      <stop stop-color="#42f9c9" stop-opacity=".55"/><stop offset="1" stop-color="#34eac3" stop-opacity="0"/>
+    </radialGradient>
+    <rect id="paper" width="280" height="208" x="-140" y="-104" rx="17"/>
+    <g id="layer" transform="matrix(1 .44 -.8 .55 300 151)">
+      <use href="#paper" fill="url(#edge)" transform="translate(7 8)"/>
+      <use href="#paper" fill="#156e6b" stroke="#70c5b2" stroke-width="1.5"/>
+    </g>
+    <path id="spark" d="M0-12Q1-1 12 0Q1 1 0 12Q-1 1-12 0Q-1-1 0-12" fill="#9ef8dc"/>
+  </defs>
+  <ellipse cx="306" cy="200" rx="290" ry="164" fill="url(#halo)"/>
+  <path fill="url(#dots)" d="M12 74H596V322H12z"/>
+  <g fill="none" stroke="#73ebce" opacity=".5">
+    <path d="M0 190L100 236L270 145L558 282L600 258M15 103L205 188L490 46L600 95" stroke-dasharray="5 7"/>
+    <circle cx="100" cy="236" r="6"/><circle cx="490" cy="46" r="5"/>
+  </g>
+  <use href="#layer" y="74" opacity=".55"/>
+  <use href="#layer" y="44" opacity=".85"/>
+  <use href="#layer" y="12"/>
+  <g transform="matrix(1 .44 -.8 .55 300 151)">
+    <use href="#paper" fill="url(#sheet)" stroke="white" stroke-width="2"/>
+    <rect x="-112" y="-76" width="48" height="48" rx="12" fill="#098476"/>
+    <path d="M-88-63v22m-11-11h22" stroke="#fff" stroke-width="7" stroke-linecap="round"/>
+    <g stroke-linecap="round">
+      <path d="M-40-62h112" stroke="#216364" stroke-width="12"/>
+      <path d="M-40-40h70M-106 22H95M-106 47H52M-106 72H2" stroke="#88c9bf" stroke-width="10"/>
+      <path d="M-107-3h208" stroke="#b3dad4" stroke-width="3"/>
+    </g>
+  </g>
+  <circle cx="433" cy="226" r="52" fill="#065e56"/>
+  <circle cx="433" cy="219" r="51" fill="url(#tick)" stroke="#dcfff5" stroke-width="2"/>
+  <path d="m411 219 15 15 30-32" stroke="#04594f" stroke-width="11" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+  <use href="#spark" x="134" y="60"/><use href="#spark" x="527" y="145"/>
+  <use href="#spark" x="164" y="299"/>
+</svg>
