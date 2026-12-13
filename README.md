@@ -4,7 +4,15 @@ A shared queue for **synthetic healthcare administration notes**. Staff submit o
 
 **Use fictional data only.** Priority describes office work. Never enter patient details or use NoteDesk for clinical triage.
 
-[Sign in](docs/sign-in.png) · [Open queue](docs/open-queue.png) · [Review history](docs/reviewed.png) · [Routing demo](docs/routing-demo.gif) · [Technical guide](docs/BUILD.md)
+[Quick start](#quick-start) · [Try the workflow](#try-the-workflow) · [Flowcharts](#flowcharts) · [Routing demo](docs/routing-demo.gif) · [Technical guide](docs/BUILD.md)
+
+## Screenshots
+
+[![Review queue with priority filters, a flagged note awaiting manual review and the new note form](docs/open-queue.png)](docs/open-queue.png)
+
+| Sign in | Review history |
+| --- | --- |
+| [![NoteDesk sign-in form for staff and administrators](docs/sign-in.png)](docs/sign-in.png) | [![A scheduling note corrected from urgent to routine, with submission and review times](docs/reviewed.png)](docs/reviewed.png) |
 
 ## Quick start
 
@@ -37,11 +45,55 @@ Open [localhost:8080](http://localhost:8080). Both setups generate a private `.e
 3. **Review** as admin. Change the labels or keep the suggestion, then choose **Save review**. Unsaved selections survive filtering and queue changes in the same session.
 4. **Audit** decisions under **Reviewed**. Use **Corrections only** to find changed labels. Expand a decision to see who submitted and reviewed it and when.
 
-In rules mode, use one priority (`critical`, `urgent`, `routine`) and one category (`records`, `scheduling`, `results`). A score of 1 means both tags matched. Missing or conflicting tags and routing outages send notes to manual review. Flagged notes can also have a priority.
+## Flowcharts
+
+### How a note enters the queue
+
+The [default rules](inference/engine.py) look for one distinct priority (`critical`, `urgent`, `routine`) and one category (`records`, `scheduling`, `results`). A score of 1 means both tags matched. Missing or conflicting tags, invalid responses and timeouts all trigger manual review.
+
+```mermaid
+flowchart TD
+    submit(["Express validates the note"]) --> route{"FastAPI result?"}
+    route -->|Exact match| match["Suggest priority and category"]
+    route -->|No unique match| flag["Flag for manual review"]
+    route -->|API failure| flag
+    match --> save[("MongoDB stores the open note and submission event")]
+    flag --> save
+    save --> queue(["Open queue"])
+    classDef primary fill:#0b3a40,stroke:#0b3a40,color:#fff
+    classDef attention fill:#fff3d6,stroke:#b86b10,color:#743b06
+    classDef standard fill:#e2f6f1,stroke:#087569,color:#103b3b
+    class submit,queue primary
+    class flag attention
+    class route,match,save standard
+```
+
+The optional ONNX router can also flag a low-confidence suggestion while keeping its labels.
+
+### How a review becomes final
+
+The [review endpoint](server/index.js) checks the note’s status and saves the decision in one database operation. If two administrators save at once, only the first decision is recorded. **Reviewed** keeps the original suggestion alongside the final labels.
+
+```mermaid
+flowchart TD
+    review(["Admin submits a review"]) --> open{"Still open?"}
+    open -->|No| conflict["409 · Already reviewed"]
+    conflict --> refresh["Refresh to see the decision"]
+    open -->|Yes| commit["Save review and audit event"]
+    commit --> compare{"Labels changed?"}
+    compare -->|No| confirmed(["Confirmed"])
+    compare -->|Yes| corrected(["Corrected"])
+    classDef primary fill:#0b3a40,stroke:#0b3a40,color:#fff
+    classDef attention fill:#fff3d6,stroke:#b86b10,color:#743b06
+    classDef standard fill:#e2f6f1,stroke:#087569,color:#103b3b
+    class review,confirmed,corrected primary
+    class conflict,refresh attention
+    class open,commit,compare standard
+```
 
 ## Reliability and tests
 
-React sends notes to Express, which validates the text, requests a FastAPI suggestion and stores the result in MongoDB. If a save is unconfirmed, retry the unchanged draft before reloading. The submission key prevents duplicate writes. A conditional database update allows only one final review and records its audit event together with the decision.
+If a save is unconfirmed, retry the unchanged draft before reloading. The submission key prevents duplicate writes.
 
 ```sh
 node --test server/domain.test.js web/src/queue.test.js
