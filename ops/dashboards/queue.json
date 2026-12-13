@@ -1,0 +1,113 @@
+{
+  "uid": "notedesk",
+  "title": "NoteDesk operations",
+  "schemaVersion": 39,
+  "refresh": "5s",
+  "panels": [
+    {
+      "id": 1,
+      "type": "timeseries",
+      "title": "Open review tasks",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "notedesk-prom"
+      },
+      "targets": [
+        {
+          "expr": "desk_open_notes",
+          "refId": "A"
+        }
+      ],
+      "gridPos": {
+        "x": 0,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      }
+    },
+    {
+      "id": 2,
+      "type": "timeseries",
+      "title": "API p95 seconds",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "notedesk-prom"
+      },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(desk_http_seconds_bucket[5m])))",
+          "refId": "A"
+        }
+      ],
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 12,
+        "h": 8
+      }
+    },
+    {
+      "id": 3,
+      "type": "timeseries",
+      "title": "Inference p95 seconds",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "notedesk-prom"
+      },
+      "targets": [
+        {
+          "expr": "histogram_quantile(0.95, sum by (le) (rate(desk_inference_seconds_bucket[5m])))",
+          "refId": "A"
+        }
+      ],
+      "gridPos": {
+        "x": 0,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      }
+    },
+    {
+      "id": 4,
+      "type": "timeseries",
+      "title": "API errors per second",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "notedesk-prom"
+      },
+      "targets": [
+        {
+          "expr": "sum(rate(desk_http_seconds_count{status=~\"5..\"}[5m]))",
+          "refId": "A"
+        }
+      ],
+      "gridPos": {
+        "x": 12,
+        "y": 8,
+        "w": 12,
+        "h": 8
+      }
+    },
+    {
+      "id": 5,
+      "type": "timeseries",
+      "title": "Priority mix",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "notedesk-prom"
+      },
+      "targets": [
+        {
+          "expr": "sum by (priority) (increase(desk_predictions_total[5m]))",
+          "refId": "A"
+        }
+      ],
+      "gridPos": {
+        "x": 0,
+        "y": 16,
+        "w": 12,
+        "h": 8
+      }
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+-r ../inference/requirements-model.txt
+transformers==4.51.3
+torch==2.6.0
+onnx==1.17.0
+scikit-learn==1.6.1

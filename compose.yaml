@@ -1,0 +1,51 @@
+services:
+  db:
+    image: mongo:7
+    volumes: [notes:/data/db]
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok || quit(1)"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+  inference:
+    build:
+      context: .
+      dockerfile: inference/Dockerfile
+      args:
+        WITH_MODEL: ${WITH_MODEL:-false}
+    environment:
+      NOTE_PROFILE: ${NOTE_PROFILE:-administrative}
+      MODEL_MODE: ${MODEL_MODE:-rules}
+    volumes: ["./models:/models:ro"]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8000/health', timeout=2)"]
+      interval: 5s
+      timeout: 4s
+      retries: 30
+  app:
+    build: .
+    depends_on:
+      db: {condition: service_healthy}
+      inference: {condition: service_healthy}
+    environment:
+      NOTE_PROFILE: ${NOTE_PROFILE:-administrative}
+      JWT_SECRET: ${JWT_SECRET:?run setup.py}
+      STAFF_PASSWORD: ${STAFF_PASSWORD:?run setup.py}
+      ADMIN_PASSWORD: ${ADMIN_PASSWORD:?run setup.py}
+      MONGODB_URI: mongodb://db:27017/notedesk_${NOTE_PROFILE:-administrative}
+      INFERENCE_URL: http://inference:8000
+    ports: ["127.0.0.1:8080:8080"]
+  prometheus:
+    profiles: [monitor]
+    image: prom/prometheus:v3.3.0
+    volumes: ["./ops/prometheus.yml:/etc/prometheus/prometheus.yml:ro"]
+    ports: ["127.0.0.1:9090:9090"]
+  grafana:
+    profiles: [monitor]
+    image: grafana/grafana:11.6.1
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:?run setup.py}
+    volumes: ["./ops/grafana:/etc/grafana/provisioning:ro","./ops/dashboards:/var/lib/grafana/dashboards:ro"]
+    ports: ["127.0.0.1:3000:3000"]
+volumes:
+  notes:

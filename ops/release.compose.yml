@@ -1,0 +1,14 @@
+services:
+  app:
+    image: ${APP_IMAGE:?set APP_IMAGE}
+    build: !reset null
+    restart: unless-stopped
+  inference:
+    image: ${INFERENCE_IMAGE:?set INFERENCE_IMAGE}
+    build: !reset null
+    volumes: !reset []
+    environment:
+      MODEL_MODE: onnx
+    restart: unless-stopped
+  db:
+    restart: unless-stopped

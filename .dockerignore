@@ -1,0 +1,17 @@
+.env
+node_modules/
+dist/
+__pycache__/
+.venv/
+models/
+artifacts/
+*.pyc
+.git
+bundle.tar.gz
+docs/*.png
+.venv-ml/
+
+.local/
+.env.*
+private/
+*.log

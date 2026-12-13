@@ -1,0 +1,32 @@
+name: Check assessment build
+on: [push, pull_request, workflow_call]
+permissions:
+  contents: read
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: {node-version: '22'}
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - run: node --test server/domain.test.js
+      - run: python -m unittest discover -s inference
+      - run: python -m unittest discover -s ml
+      - run: python setup.py && docker compose up -d --build
+      - name: API and UI workflows
+        run: |
+          set -a
+          source .env
+          set +a
+          python tests/smoke.py
+          python -m pip install playwright==1.52.0
+          python -m playwright install --with-deps chromium
+          python tests/demo_ui.py
+      - uses: actions/upload-artifact@v4
+        with:
+          name: demo-screenshots
+          path: docs/*.png
+      - if: always()
+        run: docker compose down

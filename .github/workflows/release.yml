@@ -1,0 +1,75 @@
+name: Release synthetic ONNX demo
+on:
+  workflow_dispatch:
+    inputs:
+      bundle_url:
+        description: 'HTTPS URL to your trusted synthetic model tar.gz'
+        required: true
+      bundle_sha256:
+        description: 'Expected SHA256 of that exact tar.gz'
+        required: true
+permissions: {contents: read}
+jobs:
+  integration:
+    uses: ./.github/workflows/check.yml
+  publish:
+    needs: integration
+    runs-on: ubuntu-latest
+    permissions: {contents: read, packages: write}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: '3.11'}
+      - name: Verify model and run regression gate
+        env:
+          MODEL_URL: ${{ inputs.bundle_url }}
+          CHECKSUM: ${{ inputs.bundle_sha256 }}
+        run: |
+          curl --fail --location --proto '=https' --proto-redir '=https' "$MODEL_URL" -o bundle.tar.gz
+          printf '%s  bundle.tar.gz\n' "$CHECKSUM" | sha256sum -c -
+          python ml/unpack.py
+          python -m pip install -r inference/requirements-model.txt scikit-learn==1.6.1
+          python ml/data.py
+          python ml/gate.py
+          mkdir release-model
+          cp models/{model.int8.onnx,manifest.json,tokenizer.json} release-model/
+          rm bundle.tar.gz
+      - uses: actions/upload-artifact@v4
+        with: {name: model-gate, path: artifacts/gate.json}
+      - uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - name: Publish app and model service from the tested revision
+        run: |
+          prefix="ghcr.io/${GITHUB_REPOSITORY,,}"
+          docker build -t "$prefix-app:$GITHUB_SHA" .
+          docker build -f inference/Dockerfile.release -t "$prefix-inference:$GITHUB_SHA" .
+          python setup.py
+          set -a
+          source .env
+          set +a
+          export APP_IMAGE="$prefix-app:$GITHUB_SHA" INFERENCE_IMAGE="$prefix-inference:$GITHUB_SHA"
+          docker compose -f compose.yaml -f ops/release.compose.yml up -d --no-build
+          EXPECT_RULES=0 python tests/smoke.py
+          docker compose -f compose.yaml -f ops/release.compose.yml down
+          docker push "$prefix-app:$GITHUB_SHA"
+          docker push "$prefix-inference:$GITHUB_SHA"
+  deploy:
+    if: vars.ENABLE_DEMO_DEPLOY == 'true'
+    environment: synthetic-demo
+    needs: publish
+    runs-on: ubuntu-latest
+    steps:
+      - name: Update preconfigured Linux demo host
+        env:
+          SSH_KEY: ${{ secrets.DEPLOY_KEY }}
+          KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+          DEST: ${{ secrets.DEPLOY_DEST }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/deploy && chmod 600 ~/.ssh/deploy
+          printf '%s\n' "$KNOWN_HOSTS" > ~/.ssh/known_hosts
+          prefix="ghcr.io/${GITHUB_REPOSITORY,,}"
+          ssh -i ~/.ssh/deploy "$DEST" "cd ~/notedesk && git fetch origin && git checkout --detach '$GITHUB_SHA' && APP_IMAGE='$prefix-app:$GITHUB_SHA' INFERENCE_IMAGE='$prefix-inference:$GITHUB_SHA' sh ops/deploy.sh"

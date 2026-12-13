@@ -1,0 +1,16 @@
+.env
+node_modules/
+dist/
+__pycache__/
+.venv/
+models/
+artifacts/
+*.pyc
+release-model/
+.venv-ml/
+
+.local/
+.env.*
+!.env.example
+private/
+*.log
