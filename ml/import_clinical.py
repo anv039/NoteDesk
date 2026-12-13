@@ -4,7 +4,7 @@ from pathlib import Path
 from collections import defaultdict
 def prepare(source,destination):
     buckets=defaultdict(list)
-    groups={};texts={}
+    groups={};texts=set()
     with source.open(encoding="utf-8-sig",newline="") as f:
         reader=csv.DictReader(f)
         fields={"text","case_group","priority","category","split"}
@@ -21,7 +21,7 @@ def prepare(source,destination):
                 raise ValueError(f"Case group crosses splits at row {i}")
             key=" ".join(text.lower().split())
             if key in texts: raise ValueError(f"Repeated note at row {i}")
-            texts[key]=split
+            texts.add(key)
             buckets[split].append(row)
     for split in ["train","validation","test"]:
         rows=buckets[split]

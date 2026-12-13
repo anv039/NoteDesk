@@ -6,7 +6,7 @@ The employer requires MongoDB, Express, React, Node, a usable workflow, validati
 
 ## 1 · Bring up the smallest backend dependency
 
-Follow README steps 1–3 as far as setup.py. If you want to assemble it gradually, bring up one layer at a time:
+Run `python setup.py` as described in the README. To check each Docker service separately, bring up one layer at a time.
 
 ```powershell
 docker compose up -d db
@@ -68,7 +68,28 @@ Typical inference response:
 
 ## 3 · Understand the UI and demonstrate a change
 
-Open web/src/main.jsx. App owns login, queue selection, submission and errors. Card displays predictions, reviewer selections and history. The request helper adds the bearer token. The app re-fetches the queue after a successful write. A failed submit leaves the text in place. Make one change you understand, such as a new synthetic example; verify it from the browser. Sign in as staff and admin and demonstrate the different permissions. Capture both screenshots.
+In `web/src`, `main.jsx` owns the login session. `Dashboard.jsx` coordinates the selected queue and in-memory edits. `queue.js` filters and sorts a copy of the results. `NoteForm.jsx` keeps a submission key for retries, `NoteCard.jsx` handles review and audit display, and `api.js` adds the bearer token.
+
+### Browser and integration checks
+
+For the native Windows setup, start NoteDesk and run these commands from the repository root in a second PowerShell terminal. The two suites use temporary databases on port 27028, Express on 18080 and metrics on 19101. Run them in sequence. The routing suite updates the two screenshots in `docs/`.
+
+```powershell
+$env:PLAYWRIGHT_BROWSERS_PATH = "$PWD\.local\browsers"
+.\.venv\Scripts\python.exe -m pip install playwright==1.52.0
+.\.venv\Scripts\python.exe -m playwright install chromium --only-shell
+.\.venv\Scripts\python.exe tests/submission.py
+.\.venv\Scripts\python.exe tests/routing.py
+```
+
+The API smoke test, screenshot capture and workspace checks below create synthetic records in the running demo. Use a disposable database. Load the generated credentials into the current shell first. For Docker, install Playwright and Chromium with your local Python interpreter and use that interpreter for the scripts.
+
+```powershell
+Get-Content .env | ForEach-Object { $k,$v = $_ -split '=',2; [Environment]::SetEnvironmentVariable($k,$v,'Process') }
+.\.venv\Scripts\python.exe tests/smoke.py
+.\.venv\Scripts\python.exe tests/demo_ui.py
+.\.venv\Scripts\python.exe tests/workspace.py
+```
 
 ## 4 · Complete the hiring submission
 
@@ -117,7 +138,7 @@ $env:EXPECT_RULES='0'
 py -3.11 tests/smoke.py
 ```
 
-Load .env into the terminal first as in README for tests/smoke.py. The queue should contain the model-version hash for new predictions. Old notes retain their recorded versions. To switch back set MODEL_MODE=rules, WITH_MODEL=false, EXPECT_RULES=1 and rerun the Compose command.
+Load .env into the terminal first as in the browser checks above. The queue should contain the model-version hash for new predictions. Old notes retain their recorded versions. To switch back set MODEL_MODE=rules, WITH_MODEL=false, EXPECT_RULES=1 and rerun the Compose command.
 
 **Learning loop.** Run `py -3.11 ml/export_reviews.py` after loading .env. Check the exported candidate labels individually. Use reviewed and deduplicated synthetic rows only in a future training split; group related notes by case before splitting. Preserve held-out cases. Training rows need text,priority,category. No automatic relabeling or retraining takes place. A real clinical study would need appropriate data rights, qualified independent labeling, and separate evaluation on the intended population; a specialty label alone cannot supervise a patient urgency classifier.
 
